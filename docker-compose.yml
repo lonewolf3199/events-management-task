@@ -1,0 +1,78 @@
+name: 'events-assessment'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: events-assessment-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: docker
+      POSTGRES_PASSWORD: docker
+      POSTGRES_DB: eventsdb
+    volumes:
+      - events-assessment-db-data:/var/lib/postgresql/data
+    networks:
+      - events-assessment-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docker"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: events-assessment-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: pgadmin4@pgadmin.org
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    volumes:
+      - events-assessment-pgadmin:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json
+    ports:
+      - "5050:80"
+    restart: unless-stopped
+    networks:
+      - events-assessment-network
+
+  backend:
+    build: ./backend
+    container_name: events-backend
+    env_file:
+      - ./backend/.env
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    command: pnpm run start:dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - events-assessment-network
+
+  frontend:
+    build: ./frontend
+    container_name: events-frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    env_file:
+      - ./frontend/.env
+    command: pnpm run dev -- --host
+    depends_on:
+      - backend
+    networks:
+      - events-assessment-network
+
+volumes:
+  events-assessment-db-data:
+  events-assessment-pgadmin:
+
+networks:
+  events-assessment-network:
+    driver: bridge

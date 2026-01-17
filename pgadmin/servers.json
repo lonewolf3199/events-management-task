@@ -1,0 +1,14 @@
+{
+    "Servers": {
+        "1": {
+            "Name": "Events DB",
+            "Group": "Servers",
+            "Host": "postgres",
+            "Port": 5432,
+            "MaintenanceDB": "eventsdb",
+            "Username": "docker",
+            "Password": "docker",
+            "SSLMode": "prefer"
+        }
+    }
+}
